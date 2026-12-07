@@ -1403,6 +1403,7 @@ input[type=number]{
 </td>
 </tr>
 
+<tr><td>Штраф</td><td><input type="number" id="incomingFine" value="" inputmode="decimal"></td><td><input type="text" id="incomingFineComment"></td></tr>
 </tbody>
 </table>
 
@@ -1929,6 +1930,7 @@ input[type=number]{
         <td id="rIncomingReturn"></td>
         <td id="rIncomingReturnComment"></td>
       </tr>
+      <tr id="rIncomingFineRow"><td>Штраф</td><td id="rIncomingFine"></td><td id="rIncomingFineComment"></td></tr>
     </tbody>
   </table>
 
@@ -3272,7 +3274,7 @@ function calculate(){
 
   const incomingTotal=
     num("incomingCash")+
-    num("incomingReturn");
+    num("incomingReturn")+num("incomingFine");
 
 
   setText(
@@ -3393,14 +3395,13 @@ async function saveToSupabase(){
         return;
       }
 
-      if(text){
+      if(text || (amount>0 && !["Наличные","Безнал"].includes(item[0]))){
 
         comments.push(
           item[0]+
           ": "+
           money(amount)+
-          " ₽ • "+
-          text
+          " ₽"+(text?" • "+text:"")
         );
 
       }
@@ -3411,13 +3412,14 @@ async function saveToSupabase(){
 
   [
     ["Внесение наличных","incomingCash","incomingCashComment"],
-    ["Возврат","incomingReturn","incomingReturnComment"]
+    ["Возврат","incomingReturn","incomingReturnComment"],
+    ["Штраф","incomingFine","incomingFineComment"]
   ].forEach(item=>{
 
     const amount=val(item[1]).trim();
     const comment=val(item[2]).trim();
 
-    if(amount||comment){
+    if(num(item[1])>0){
 
       let entry=item[0]+": "+money(num(item[1]))+" ₽";
 
@@ -3944,9 +3946,11 @@ function createReport(){
   );
 
 
+  fillReportRow("rIncomingFineRow","incomingFine","incomingFineComment","rIncomingFine","rIncomingFineComment");
+
   const incomingTotal=
     num("incomingCash")+
-    num("incomingReturn");
+    num("incomingReturn")+num("incomingFine");
 
 
   setText(
@@ -4812,6 +4816,25 @@ async function loadHistory(){
         );
 
 
+        const detailRows=String(report.comment_barista||"")
+          .replace(/\[\[A5_SUBSTITUTE:[^\]]+\]\]/g,"")
+          .split(/\s*(?:\||\n)\s*/)
+          .map(line=>line.match(/^([^:]+):\s*([\d\s.,]+)\s*₽(?:\s*[•—–-]\s*(.*))?$/))
+          .filter(Boolean).map(m=>({type:m[1].trim(),amount:Number(m[2].replace(/\s/g,"").replace(",",".")),comment:(m[3]||"").trim()}))
+          .filter(r=>r.amount>0);
+        const expenseGroups=[[["Бариста"],Number(report.expense_barista||0),"Бариста"],[["Поставщик"],Number(report.expense_supplier||0),"Поставщик"],[["Изъятие","Возврат наличных клиенту"],Number(report.expense_withdrawal||0),"Изъятие"]];
+        for(const [types,total,fallback] of expenseGroups){
+          const rows=detailRows.filter(r=>types.includes(r.type));
+          for(const r of rows) addHistoryRow(item,r.comment||r.type,money(r.amount)+" ₽");
+          const remainder=total-rows.reduce((sum,r)=>sum+r.amount,0);
+          if(remainder>0) addHistoryRow(item,fallback,money(remainder)+" ₽");
+        }
+        const incomingRows=detailRows.filter(r=>["Внесение наличных","Возврат","Штраф"].includes(r.type));
+        if(incomingRows.length){
+          addHistoryInline(item,"Приход",money(incomingRows.reduce((sum,r)=>sum+r.amount,0))+" ₽");
+          for(const r of incomingRows) addHistoryRow(item,r.type==="Внесение наличных"?r.type:r.comment||r.type,money(r.amount)+" ₽");
+        }
+
         const closingRow=
           document.createElement(
             "div"
@@ -4836,42 +4859,6 @@ async function loadHistory(){
         item.appendChild(
           closingRow
         );
-
-
-        if(
-          report.comment_barista
-        ){
-
-          const comment=
-            document.createElement(
-              "div"
-            );
-
-
-          comment.className=
-            "history-comment";
-
-
-          const cleanComment=String(report.comment_barista||"")
-            .replace(/\[\[A5_SUBSTITUTE:[^\]]+\]\]\s*\|?\s*/g,"")
-            .replace(/\s*\|\s*$/g,"")
-            .trim();
-
-          if(cleanComment){
-            const commentLines=cleanComment
-              .split(/\s*(?:\||\n)\s*/)
-              .map(line=>line.trim())
-              .filter(Boolean)
-              .map(line=>escapeHtml(line));
-
-            comment.innerHTML=
-              "<strong>Комментарий:</strong><br>"+
-              commentLines.join("<br>");
-            item.appendChild(comment);
-          }
-
-
-        }
 
 
         if(
