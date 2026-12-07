@@ -1108,6 +1108,7 @@ input[type=number]{
 <input
   type="text"
   id="baristaComment1"
+  value="ЗП 200 ₽/ч"
 >
 
 </td>
@@ -1137,6 +1138,7 @@ input[type=number]{
 <input
   type="text"
   id="baristaComment2"
+  value=""
 >
 
 </td>
@@ -1166,6 +1168,7 @@ input[type=number]{
 <input
   type="text"
   id="baristaComment3"
+  value=""
 >
 
 </td>
@@ -1288,6 +1291,34 @@ input[type=number]{
 
 </tr>
 
+<tr>
+
+<td>
+  Поставщик
+</td>
+
+<td>
+
+<input
+  type="number"
+  id="supplier5"
+  value=""
+  inputmode="decimal"
+>
+
+</td>
+
+<td>
+
+<input
+  type="text"
+  id="supplierComment5"
+>
+
+</td>
+
+</tr>
+
 
 <tr>
 
@@ -1326,11 +1357,6 @@ input[type=number]{
 <td>Возврат наличных клиенту</td>
 <td><input type="number" id="customerCashRefund2" value="" inputmode="decimal"></td>
 <td><input type="text" id="customerCashRefundComment2" value="Отмена покупки"></td>
-</tr>
-<tr>
-<td>Возврат наличных клиенту</td>
-<td><input type="number" id="customerCashRefund3" value="" inputmode="decimal"></td>
-<td><input type="text" id="customerCashRefundComment3" value="Отмена покупки"></td>
 </tr>
 
 
@@ -1381,29 +1407,12 @@ input[type=number]{
 <input
   type="text"
   id="incomingCashComment"
+  value="Расул"
 >
 </td>
 </tr>
 
-<tr>
-<td>Возврат</td>
-<td>
-<input
-  type="number"
-  id="incomingReturn"
-  value=""
-  inputmode="decimal"
->
-</td>
-<td>
-<input
-  type="text"
-  id="incomingReturnComment"
->
-</td>
-</tr>
-
-<tr><td>Штраф</td><td><input type="number" id="incomingFine" value="" inputmode="decimal"></td><td><input type="text" id="incomingFineComment"></td></tr>
+<tr><td>Опоздание</td><td><input type="number" id="incomingFine" value="" inputmode="decimal"></td><td><input type="text" id="incomingFineComment"></td></tr>
 </tbody>
 </table>
 
@@ -1862,6 +1871,18 @@ input[type=number]{
 
 </tr>
 
+<tr id="rSupplierRow5">
+
+<td>
+  Поставщик
+</td>
+
+<td id="rSupplier5"></td>
+
+<td id="rSupplierComment5"></td>
+
+</tr>
+
 
 <tr id="rWithdrawRow">
 
@@ -1884,11 +1905,6 @@ input[type=number]{
 <td>Возврат наличных клиенту</td>
 <td id="rCustomerCashRefund2"></td>
 <td id="rCustomerCashRefundComment2"></td>
-</tr>
-<tr id="rCustomerCashRefundRow3">
-<td>Возврат наличных клиенту</td>
-<td id="rCustomerCashRefund3"></td>
-<td id="rCustomerCashRefundComment3"></td>
 </tr>
 
 
@@ -1925,12 +1941,7 @@ input[type=number]{
         <td id="rIncomingCash"></td>
         <td id="rIncomingCashComment"></td>
       </tr>
-      <tr id="rIncomingReturnRow">
-        <td>Возврат</td>
-        <td id="rIncomingReturn"></td>
-        <td id="rIncomingReturnComment"></td>
-      </tr>
-      <tr id="rIncomingFineRow"><td>Штраф</td><td id="rIncomingFine"></td><td id="rIncomingFineComment"></td></tr>
+      <tr id="rIncomingFineRow"><td>Опоздание</td><td id="rIncomingFine"></td><td id="rIncomingFineComment"></td></tr>
     </tbody>
   </table>
 
@@ -3245,7 +3256,8 @@ function calculate(){
     num("supplier1")+
     num("supplier2")+
     num("supplier3")+
-    num("supplier4");
+    num("supplier4")+
+    num("supplier5");
 
 
   const withdrawal=
@@ -3253,8 +3265,7 @@ function calculate(){
 
   const customerCashRefund=
     num("customerCashRefund1")+
-    num("customerCashRefund2")+
-    num("customerCashRefund3");
+    num("customerCashRefund2");
 
 
   const expenseTotal=
@@ -3274,7 +3285,7 @@ function calculate(){
 
   const incomingTotal=
     num("incomingCash")+
-    num("incomingReturn")+num("incomingFine");
+    num("incomingFine");
 
 
   setText(
@@ -3350,7 +3361,8 @@ async function saveToSupabase(){
     num("supplier1")+
     num("supplier2")+
     num("supplier3")+
-    num("supplier4");
+    num("supplier4")+
+    num("supplier5");
 
 
   const withdrawal=
@@ -3376,10 +3388,11 @@ async function saveToSupabase(){
     ["Поставщик","supplierComment2","supplier2"],
     ["Поставщик","supplierComment3","supplier3"],
     ["Поставщик","supplierComment4","supplier4"],
+
+    ["Поставщик","supplierComment5","supplier5"],
     ["Изъятие","withdrawComment","withdraw"],
     ["Возврат наличных клиенту","customerCashRefundComment1","customerCashRefund1"],
-    ["Возврат наличных клиенту","customerCashRefundComment2","customerCashRefund2"],
-    ["Возврат наличных клиенту","customerCashRefundComment3","customerCashRefund3"]
+    ["Возврат наличных клиенту","customerCashRefundComment2","customerCashRefund2"]
   ]
   .forEach(
     item=>{
@@ -3391,7 +3404,7 @@ async function saveToSupabase(){
 
       const amount = num(item[2]);
 
-      if(item[0]==="Возврат наличных клиенту" && amount<=0){
+      if(["Возврат наличных клиенту","Бариста"].includes(item[0]) && amount<=0){
         return;
       }
 
@@ -3412,8 +3425,8 @@ async function saveToSupabase(){
 
   [
     ["Внесение наличных","incomingCash","incomingCashComment"],
-    ["Возврат","incomingReturn","incomingReturnComment"],
-    ["Штраф","incomingFine","incomingFineComment"]
+
+    ["Опоздание","incomingFine","incomingFineComment"]
   ].forEach(item=>{
 
     const amount=val(item[1]).trim();
@@ -3469,8 +3482,7 @@ async function saveToSupabase(){
       p_expense_withdrawal:
         withdrawal+
         num("customerCashRefund1")+
-        num("customerCashRefund2")+
-        num("customerCashRefund3"),
+        num("customerCashRefund2"),
 
       p_closing_time:
         val("closeTime")||
@@ -3669,7 +3681,7 @@ function fillReportRow(
     ).trim();
 
   if(
-    rowId.startsWith("rCustomerCashRefundRow") &&
+    (rowId.startsWith("rCustomerCashRefundRow") || rowId.startsWith("rBaristaRow")) &&
     (!amount || num(amountId)<=0)
   ){
     row.style.display="none";
@@ -3893,6 +3905,14 @@ function createReport(){
     "rSupplierComment4"
   );
 
+  fillReportRow(
+    "rSupplierRow5",
+    "supplier5",
+    "supplierComment5",
+    "rSupplier5",
+    "rSupplierComment5"
+  );
+
 
   fillReportRow(
     "rWithdrawRow",
@@ -3919,13 +3939,6 @@ function createReport(){
     "rCustomerCashRefundComment2"
   );
 
-  fillReportRow(
-    "rCustomerCashRefundRow3",
-    "customerCashRefund3",
-    "customerCashRefundComment3",
-    "rCustomerCashRefund3",
-    "rCustomerCashRefundComment3"
-  );
 
 
   fillReportRow(
@@ -3937,20 +3950,11 @@ function createReport(){
   );
 
 
-  fillReportRow(
-    "rIncomingReturnRow",
-    "incomingReturn",
-    "incomingReturnComment",
-    "rIncomingReturn",
-    "rIncomingReturnComment"
-  );
-
-
   fillReportRow("rIncomingFineRow","incomingFine","incomingFineComment","rIncomingFine","rIncomingFineComment");
 
   const incomingTotal=
     num("incomingCash")+
-    num("incomingReturn")+num("incomingFine");
+    num("incomingFine");
 
 
   setText(
@@ -3975,10 +3979,10 @@ function createReport(){
     num("supplier2")+
     num("supplier3")+
       num("supplier4")+
+      num("supplier5")+
       num("withdraw")+
       num("customerCashRefund1")+
-      num("customerCashRefund2")+
-      num("customerCashRefund3");
+      num("customerCashRefund2");
 
 
   setText(
@@ -4825,14 +4829,14 @@ async function loadHistory(){
         const expenseGroups=[[["Бариста"],Number(report.expense_barista||0),"Бариста"],[["Поставщик"],Number(report.expense_supplier||0),"Поставщик"],[["Изъятие","Возврат наличных клиенту"],Number(report.expense_withdrawal||0),"Изъятие"]];
         for(const [types,total,fallback] of expenseGroups){
           const rows=detailRows.filter(r=>types.includes(r.type));
-          for(const r of rows) addHistoryRow(item,r.comment||r.type,money(r.amount)+" ₽");
+          for(const r of rows) addHistoryRow(item,r.comment||(r.type==="Штраф"?"Опоздание":r.type),money(r.amount)+" ₽");
           const remainder=total-rows.reduce((sum,r)=>sum+r.amount,0);
           if(remainder>0) addHistoryRow(item,fallback,money(remainder)+" ₽");
         }
-        const incomingRows=detailRows.filter(r=>["Внесение наличных","Возврат","Штраф"].includes(r.type));
+        const incomingRows=detailRows.filter(r=>["Внесение наличных","Опоздание","Штраф"].includes(r.type));
         if(incomingRows.length){
           addHistoryInline(item,"Приход",money(incomingRows.reduce((sum,r)=>sum+r.amount,0))+" ₽");
-          for(const r of incomingRows) addHistoryRow(item,r.type==="Внесение наличных"?r.type:r.comment||r.type,money(r.amount)+" ₽");
+          for(const r of incomingRows) addHistoryRow(item,r.type==="Внесение наличных"?r.type:r.comment||(r.type==="Штраф"?"Опоздание":r.type),money(r.amount)+" ₽");
         }
 
         const closingRow=
