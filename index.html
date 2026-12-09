@@ -3683,7 +3683,7 @@ function fillReportRow(
     ).trim();
 
   if(
-    (rowId.startsWith("rCustomerCashRefundRow") || rowId.startsWith("rBaristaRow")) &&
+    (rowId.startsWith("rCustomerCashRefundRow") || rowId.startsWith("rBaristaRow") || rowId.startsWith("rSupplierRow")) &&
     (!amount || num(amountId)<=0)
   ){
     row.style.display="none";
